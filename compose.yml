@@ -1,0 +1,22 @@
+services:
+  sheetsage2:
+    build: .
+    ports:
+      - "5173:5173"
+    environment:
+      - HF_HOME=/root/.cache/huggingface
+      - UV_LINK_MODE=copy
+    volumes:
+      - hf_cache:/root/.cache/huggingface
+      - uv_cache:/root/.cache/uv
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  hf_cache:
+  uv_cache:
