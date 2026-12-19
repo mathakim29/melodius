@@ -1,7 +1,7 @@
 [project]
-name = "midimaster"
+name = "melodius"
 version = "0.1.0"
-description = "Add your description here"
+description = "Audio-to-MIDI transcription and piano roll player powered by SheetSage2"
 readme = "README.md"
 authors = [
     { name = "Luqman Al-Hakim", email = "luqman.alhakim2903@gmail.com" }
@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.scripts]
-midimaster = "midimaster:main"
+melodius = "melodius:main"
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]

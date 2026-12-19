@@ -1,10 +1,9 @@
 <script>
   import { onMount } from 'svelte';
   import Toastify from 'toastify-js';
-  import 'toastify-js/src/toastify.css';
   import PianoRollPlayer from './PianoRollPlayer.svelte';
 
-  const API_BASE = 'http://127.0.0.1:8000';
+  const API_BASE = '';
   let player;
   let sourceUrl = $state('');
   let midiUrl = $state('');
@@ -76,7 +75,7 @@
 <main class="min-h-screen px-4 py-12 text-zinc-100 mx-auto max-w-3xl">
 
   <div class="flex items-center justify-center mb-10">
-  <img src="logo.png">
+  <img src="logo2.png">
   </div>
 
   <section class="bg-zinc-900 p-10">
@@ -117,8 +116,6 @@
 </main>
 
 <style>
-  @import "tailwindcss";
-
   :global(body) {
   position: relative;
   margin: 0;

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Melodius</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "svelte": "https://esm.sh/svelte@5",
+        "svelte/": "https://esm.sh/svelte@5/",
+        "toastify-js": "https://esm.sh/toastify-js",
+        "tone": "https://esm.sh/tone",
+        "@tonejs/midi": "https://esm.sh/@tonejs/midi",
+        "smplr": "https://esm.sh/smplr",
+        "soundfont2": "https://esm.sh/soundfont2",
+        "@xromdev/pianoroll": "https://esm.sh/@xromdev/pianoroll"
+      }
+    }
+  </script>
+</head>
+<body class="bg-zinc-950 text-zinc-100">
+  <script type="module">
+    import { mount } from 'svelte';
+    import { compile } from 'svelte/compiler';
+
+    async function loadSvelteComponent(url, replacements = {}) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Failed to load ${url}`);
+      let source = await res.text();
+      for (const [from, to] of Object.entries(replacements)) {
+        source = source.replaceAll(from, to);
+      }
+      const { js } = compile(source, {
+        filename: url,
+        generate: 'client',
+        css: 'injected',
+      });
+      const blob = new Blob([js.code], { type: 'application/javascript' });
+      return URL.createObjectURL(blob);
+    }
+
+    const pianoRollUrl = await loadSvelteComponent('/app/PianoRollPlayer.svelte');
+    const appUrl = await loadSvelteComponent('/app/App.svelte', {
+      './PianoRollPlayer.svelte': pianoRollUrl,
+    });
+    const { default: App } = await import(appUrl);
+    mount(App, { target: document.body });
+  </script>
+</body>
+</html>

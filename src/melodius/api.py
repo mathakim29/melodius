@@ -37,6 +37,7 @@ from transformers import AutoModel
 
 from fastapi.middleware.cors import CORSMiddleware
 
+BASE_DIR = Path(__file__).resolve().parent
 MODEL = None
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 OUTPUT_DIR = Path("output")
@@ -47,7 +48,8 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(lifespan=lifespan)
-app.mount("/output", StaticFiles(directory="output"), name="static")
+app.mount("/output", StaticFiles(directory=OUTPUT_DIR), name="output")
+app.mount("/app", StaticFiles(directory=BASE_DIR / "app"), name="app")
 
 cors_origins = [
     origin.strip()
@@ -64,6 +66,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/")
+def index():
+    return FileResponse(BASE_DIR / "index.html")
 
 
 @app.get("/health")
@@ -129,7 +136,9 @@ def transcribe(url: str = Form(...)):
 
     return {"status": "success", "job_id": job_id, "file": f"/output/{job_id}/transcription.mid"}
 
+
+app.mount("/", StaticFiles(directory=BASE_DIR / "public"), name="public")
+
 if __name__ == "__main__":
-    """Start the Stemsplitter API server."""
-    import uvicorn
-    uvicorn.run("api:app", host="127.0.0.1", port=int(os.environ.get("PORT", "8000")))
+    """Start the Melodius API server."""
+    uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8000")))

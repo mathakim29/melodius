@@ -1,39 +1,43 @@
 <div align="center">
-    <img src="public/logo2.png"><br>
+    <img src="src/melodius/public/logo2.png"><br>
 </div>
 
 ---
 
-* Focus on transcribing accurate melodies from provided media and produce clear and accurate MIDI's 
+* Focus on transcribing accurate melodies from provided media and produce clear and accurate MIDIs
 * Powered by SheetSage2
 
 ## Requirements
 
-- node.js or bun
 - [uv](https://docs.astral.sh/uv/)
 - `ffmpeg`
 
-## Run locally
+## Run
+
+Run directly with `uvx`:
+
 ```bash
-npm/bun install
-npm/bun run dev
+uvx melodius
 ```
 
+Or from a local checkout:
+
+```bash
+uvx --from . melodius
+```
+
+Then open `http://127.0.0.1:8000` in your browser.
+
+### Environment Variables
+
+- `HOST`: Bind address (default: `127.0.0.1`)
+- `PORT`: Server port (default: `8000`)
+
 ### Transcribe a URL
+
 ```bash
 curl -X POST http://127.0.0.1:8000/transcribe \
   -F "url=https://example.com/audio-or-video"
 ```
 
 The response includes a job identifier and a URL for the generated MIDI file.
-
-## Commands
-
-```bash
-npm run dev       # Start frontend and API
-npm run dev:web   # Start only Vite
-npm run dev:api   # Start only the API
-```
-
-
-
