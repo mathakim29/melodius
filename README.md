@@ -15,15 +15,8 @@
 ## Run
 
 Run directly with `uvx`:
-
 ```bash
-uvx melodius
-```
-
-Or from a local checkout:
-
-```bash
-uvx --from https://github.com/mathakim29/melodius melodius
+uvx --from git+https://github.com/mathakim29/melodius melodius
 ```
 
 Then open `http://127.0.0.1:8000` in your browser.
