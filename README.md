@@ -19,17 +19,17 @@ Run directly with `uvx`:
 uvx --from git+https://github.com/mathakim29/melodius melodius
 ```
 
-Then open `http://127.0.0.1:8000` in your browser.
+Then open `http://127.0.0.1:8115` in your browser.
 
 ### Environment Variables
 
 - `HOST`: Bind address (default: `127.0.0.1`)
-- `PORT`: Server port (default: `8000`)
+- `PORT`: Server port (default: `8115`)
 
 ### Transcribe a URL
 
 ```bash
-curl -X POST http://127.0.0.1:8000/transcribe \
+curl -X POST http://127.0.0.1:8115/transcribe \
   -F "url=https://example.com/audio-or-video"
 ```
 
