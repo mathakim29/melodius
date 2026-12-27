@@ -19,8 +19,24 @@
       position: 'right',
       close: true,
       style: type === 'error'
-        ? { background: '#27272a', border: '1px solid #71717a' }
-        : { background: '#f4f4f5', color: '#18181b', border: '1px solid #a1a1aa' }
+        ? {
+            background: '#232629',
+            color: '#eff0f1',
+            border: '1px solid #454b50',
+            borderLeft: '2px solid #e74c3c',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: '12px'
+          }
+        : {
+            background: '#232629',
+            color: '#eff0f1',
+            border: '1px solid #454b50',
+            borderLeft: '2px solid #3daee9',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+            fontFamily: "'JetBrains Mono', monospace",
+            fontSize: '12px'
+          }
     }).showToast();
   }
 
@@ -70,76 +86,166 @@
 <svelte:head>
   <title>Melodius</title>
   <meta name="description" content="Turn songs into playable MIDI piano rolls" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 </svelte:head>
 
-<main class="min-h-screen px-4 py-12 text-zinc-100 mx-auto max-w-3xl">
-
-  <div class="flex items-center justify-center mb-10">
-  <img src="logo2.png">
+<main class="min-h-screen px-4 py-12 text-[#eff0f1] mx-auto max-w-3xl font-mono">
+  <div class="flex items-center justify-center mb-8">
+    <img src="logo2.png" alt="Melodius" />
   </div>
 
-  <section class="bg-zinc-900 p-10">
-    <!-- <header class="mb-8">
+  <section class="oxygen-panel p-6 sm:p-8">
+    <!-- <header class="mb-6">
       <div class="flex items-center justify-between">
-        <p class="font-mono text-xs uppercase tracking-[0.3em] text-zinc-300">melodius</p>
-        <span class="flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-zinc-500">
-          <span class:animate-pulse={!apiOnline} class={`h-2 w-2 rounded-full ${apiOnline ? 'bg-zinc-100' : 'bg-zinc-600'}`}></span>
+        <p class="text-xs uppercase tracking-[0.3em] text-[#bdc3c7]">melodius</p>
+        <span class="flex items-center gap-2 text-[10px] uppercase tracking-widest text-[#7f8c8d]">
+          <span class:animate-pulse={!apiOnline} class={`h-2 w-2 rounded-full ${apiOnline ? 'bg-[#3daee9]' : 'bg-[#454b50]'}`}></span>
           {checkingApi ? 'connecting' : apiOnline ? 'api online' : 'api offline'}
         </span>
       </div>
-      <h1 class="mt-3 text-3xl font-semibold tracking-tight">Hear the melody</h1>
-      <p class="mt-2 text-sm text-zinc-400">Paste a song URL and turn its melody into a playable piano roll.</p>
+      <h1 class="mt-3 text-2xl font-semibold tracking-tight text-[#eff0f1]">Hear the melody</h1>
+      <p class="mt-2 text-xs text-[#95a5a6]">Paste a song URL and turn its melody into a playable piano roll.</p>
     </header> -->
 
-    <form onsubmit={(event) => { event.preventDefault(); transcribe(); }} class="space-y-5">
-      <label class="block space-y-2">
-        <span class="text-sm font-medium">Audio or video URL</span>
-        <input bind:value={sourceUrl} type="url" required placeholder="https://..." class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none ring-zinc-300 focus:ring-2" />
-      </label>
-      <button type="submit" disabled={busy || !apiOnline} class="w-full rounded-lg bg-zinc-100 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-50">
-        {busy ? 'Transcribing...' : !apiOnline ? 'Waiting for API...' : 'Transcribe melody'}
-      </button>
+    <form onsubmit={(event) => { event.preventDefault(); transcribe(); }} class="space-y-4">
+      <fieldset class="oxygen-fieldset space-y-3">
+        <legend class="oxygen-legend">Transcription</legend>
+
+        <label class="block space-y-2">
+          <span class="text-xs font-medium text-[#bdc3c7]">Audio or video URL</span>
+          <input
+            bind:value={sourceUrl}
+            type="url"
+            required
+            placeholder="https://..."
+            class="oxygen-input w-full px-3 py-2 text-sm text-[#eff0f1] placeholder-[#7f8c8d]"
+          />
+        </label>
+
+        <button
+          type="submit"
+          disabled={busy || !apiOnline}
+          class="oxygen-btn w-full px-4 py-2.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {busy ? 'Transcribing...' : !apiOnline ? 'Waiting for API...' : 'Transcribe melody'}
+        </button>
+      </fieldset>
     </form>
 
     {#if midiUrl}
-      <section class="mt-6">
-        <div class="mb-4 flex items-center justify-between">
-          <h2 class="font-medium">Piano roll</h2>
-          <a href={midiUrl} download class="text-xs text-zinc-300 hover:text-white">Download MIDI</a>
+      <fieldset class="oxygen-fieldset mt-6 space-y-3">
+        <legend class="oxygen-legend">Piano roll</legend>
+        <div class="flex items-center justify-end">
+          <a
+            href={midiUrl}
+            download
+            class="oxygen-btn inline-flex items-center px-3 py-1 text-xs text-[#3daee9] hover:text-[#eff0f1]"
+          >
+            Download MIDI
+          </a>
         </div>
-        <div class="overflow-hidden rounded-lg border border-zinc-800 bg-black">
-          <PianoRollPlayer bind:this={player} midi={midiUrl} soundfont={true} sfPicker={false} midiPicker={false} height={320} onerror={(event) => toast(event.message || 'Piano roll error')} />
+        <div class="overflow-hidden rounded border border-[#3a3f44] bg-[#16181a] shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
+          <PianoRollPlayer
+            bind:this={player}
+            midi={midiUrl}
+            soundfont={true}
+            sfPicker={false}
+            midiPicker={false}
+            height={320}
+            onerror={(event) => toast(event.message || 'Piano roll error')}
+          />
         </div>
-      </section>
+      </fieldset>
     {/if}
   </section>
 </main>
 
 <style>
+  :global(:root) {
+    --accent: #3daee9;
+    --accent-rgb: 61, 174, 233;
+  }
+
   :global(body) {
-  position: relative;
-  margin: 0;
-  min-height: 100vh;
-}
+    position: relative;
+    margin: 0;
+    min-height: 100vh;
+    background-color: #1b1e20;
+    color: #eff0f1;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
 
-:global(body::before) {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  
-  /* Image fit settings */
-  background-image: url("/bg.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  
-  /* Transparency and layering */
-  opacity: 0.2; /* Adjust from 0.0 (invisible) to 1.0 (solid) */
-  z-index: -1;
-  filter: grayscale(100%);
-}
+  :global(body::before) {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-image: url("/bg.jpg");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    opacity: 0.2;
+    z-index: -1;
+    filter: grayscale(100%);
+  }
 
+  .oxygen-panel {
+    background: #232629;
+    border: 1px solid #3a3f44;
+    border-radius: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+
+  .oxygen-fieldset {
+    background: #232629;
+    border: 1px solid #3a3f44;
+    border-radius: 6px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    padding: 16px;
+  }
+
+  .oxygen-legend {
+    padding: 0 8px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #bdc3c7;
+    letter-spacing: 0.03em;
+  }
+
+  .oxygen-input {
+    background: #16181a;
+    border: 1px solid #454b50;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+
+  .oxygen-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(var(--accent-rgb), 0.45);
+  }
+
+  .oxygen-btn {
+    background: linear-gradient(to bottom, #3d4247, #2b2f33);
+    border: 1px solid #181a1c;
+    color: #eff0f1;
+    border-radius: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 1px 2px rgba(0, 0, 0, 0.3);
+    transition: all 0.15s;
+  }
+
+  .oxygen-btn:hover:not(:disabled) {
+    background: linear-gradient(to bottom, #474d53, #32373c);
+    border-color: var(--accent);
+  }
+
+  .oxygen-btn:active:not(:disabled) {
+    background: linear-gradient(to bottom, #262a2e, #2e3338);
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
 </style>

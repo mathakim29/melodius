@@ -141,4 +141,4 @@ app.mount("/", StaticFiles(directory=BASE_DIR / "public"), name="public")
 
 if __name__ == "__main__":
     """Start the Melodius API server."""
-    uvicorn.run(app, host=os.environ.get("HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8115")))
+    uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8115")))
