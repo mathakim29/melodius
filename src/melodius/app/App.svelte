@@ -6,10 +6,14 @@
   const API_BASE = '';
   let player;
   let sourceUrl = $state('');
+  let sourceMode = $state('file');
+  let sourceFiles = $state();
+  let isDragging = $state(false);
   let midiUrl = $state('');
   let busy = $state(false);
   let apiOnline = $state(false);
   let checkingApi = $state(true);
+  const selectedFile = $derived(sourceFiles?.[0] ?? null);
 
   function toast(message, type = 'error') {
     Toastify({
@@ -57,14 +61,17 @@
   }
 
   async function transcribe() {
-    if (!sourceUrl.trim()) return toast('Enter an audio or video URL.');
+    if (sourceMode === 'file' && !selectedFile) return toast('Choose an audio file.');
+    if (sourceMode === 'url' && !sourceUrl.trim()) return toast('Enter an audio or video URL.');
     if (!apiOnline) return toast('The API is offline. Waiting for it to reconnect.');
     busy = true;
     midiUrl = '';
     try {
       const body = new FormData();
-      body.append('url', sourceUrl.trim());
-      const response = await fetch(`${API_BASE}/transcribe`, { method: 'POST', body });
+      const endpoint = sourceMode === 'file' ? '/transcribe/upload' : '/transcribe';
+      if (sourceMode === 'file') body.append('file', selectedFile);
+      else body.append('url', sourceUrl.trim());
+      const response = await fetch(`${API_BASE}${endpoint}`, { method: 'POST', body });
       const result = await response.json();
       if (!response.ok) throw new Error(result.detail || 'Transcription failed');
       midiUrl = result.file.startsWith('http') ? result.file : `${API_BASE}${result.file}`;
@@ -74,6 +81,13 @@
     } finally {
       busy = false;
     }
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    isDragging = false;
+    const files = event.dataTransfer?.files;
+    if (files?.length) sourceFiles = files;
   }
 
   onMount(() => {
@@ -113,16 +127,57 @@
       <fieldset class="oxygen-fieldset space-y-3">
         <legend class="oxygen-legend">Transcription</legend>
 
+        <div class="flex gap-5 text-xs text-[#bdc3c7]" role="radiogroup" aria-label="Audio source">
+          <label class="flex cursor-pointer items-center gap-2">
+            <input bind:group={sourceMode} type="radio" value="file" class="accent-[#3daee9]" />
+            Upload file
+          </label>
+          <label class="flex cursor-pointer items-center gap-2">
+            <input bind:group={sourceMode} type="radio" value="url" class="accent-[#3daee9]" />
+            URL
+          </label>
+        </div>
+
+        {#if sourceMode === 'file'}
+        <label
+  ondragover={(e) => {
+    e.preventDefault();
+    isDragging = true;
+  }}
+  ondragleave={() => (isDragging = false)}
+  ondrop={handleDrop}
+  class="oxygen-input flex w-full cursor-pointer flex-col items-center justify-center border border-dashed px-6 py-10 text-center text-sm transition-colors {isDragging
+    ? 'border-[#3daee9] bg-[#3daee9]/10 text-[#eff0f1]'
+    : 'border-[#7f8c8d] text-[#eff0f1] hover:border-[#3daee9]'}"
+>
+  <input
+    bind:files={sourceFiles}
+    type="file"
+    accept="audio/*"
+    class="sr-only"
+  />
+
+  {#if selectedFile}
+    <span class="font-medium text-[#eff0f1]">{selectedFile.name}</span>
+    <span class="mt-1 text-xs text-[#7f8c8d]">
+      {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB — click or drop to replace
+    </span>
+  {:else}
+    <span class="text-[#eff0f1]">Drop audio file here or click to browse</span>
+    <span class="mt-1 text-xs text-[#7f8c8d]">Accepts audio/*</span>
+  {/if}
+</label>
+        {:else}
         <label class="block space-y-2">
           <span class="text-xs font-medium text-[#bdc3c7]">Audio or video URL</span>
           <input
             bind:value={sourceUrl}
             type="url"
-            required
             placeholder="https://..."
             class="oxygen-input w-full px-3 py-2 text-sm text-[#eff0f1] placeholder-[#7f8c8d]"
           />
         </label>
+        {/if}
 
         <button
           type="submit"

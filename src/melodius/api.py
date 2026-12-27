@@ -22,6 +22,7 @@ import hashlib
 import time
 from datetime import datetime, timezone
 import shutil
+import subprocess
 import tempfile
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -117,25 +118,60 @@ def download_audio(url: str, output_path: str) -> str:
     return output_path
 
 
-@app.post("/transcribe")
-def transcribe(url: str = Form(...)):
-    job_id = make_job_id(url)
+def transcribe_audio(audio_path: str, source: str) -> dict:
+    job_id = make_job_id(source)
     job_dir = OUTPUT_DIR / job_id
     job_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        get_model().transcribe(audio_path, output_dir=str(job_dir))
+    except Exception as e:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise HTTPException(status_code=500, detail=str(e))
+
+    mid_file = job_dir / "transcription.mid"
+    if not mid_file.exists():
+        shutil.rmtree(job_dir, ignore_errors=True)
+        raise HTTPException(status_code=500, detail="transcription.mid not found after transcription")
+    return {"status": "success", "job_id": job_id, "file": f"/output/{job_id}/transcription.mid"}
+
+
+@app.post("/transcribe")
+def transcribe(url: str = Form(...)):
     with tempfile.TemporaryDirectory() as tmp_dir:
         audio_path = os.path.join(tmp_dir, "song.wav")
         try:
             download_audio(url, audio_path)
-            get_model().transcribe(audio_path, output_dir=str(job_dir))
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
+        return transcribe_audio(audio_path, url)
 
-    mid_file = job_dir / "transcription.mid"
-    if not mid_file.exists():
-        raise HTTPException(status_code=500, detail="transcription.mid not found after transcription")
 
-    return {"status": "success", "job_id": job_id, "file": f"/output/{job_id}/transcription.mid"}
+@app.post("/transcribe/upload")
+async def transcribe_upload(file: UploadFile = File(...)):
+    filename = Path(file.filename or "audio").name
+    audio_extensions = {".aac", ".aif", ".aiff", ".flac", ".m4a", ".mp3", ".oga", ".ogg", ".opus", ".wav", ".weba", ".wma"}
+    if not filename or not ((file.content_type or "").startswith("audio/") or Path(filename).suffix.lower() in audio_extensions):
+        raise HTTPException(status_code=415, detail="Please upload an audio file.")
 
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        source_path = Path(tmp_dir) / filename
+        wav_path = Path(tmp_dir) / "song.wav"
+        try:
+            with source_path.open("wb") as destination:
+                shutil.copyfileobj(file.file, destination)
+            converted = subprocess.run(
+                ["ffmpeg", "-nostdin", "-y", "-i", str(source_path), "-vn", "-ac", "1", "-ar", "44100", str(wav_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if converted.returncode != 0:
+                raise HTTPException(status_code=400, detail="Could not read this audio file. Try another format.")
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Could not process upload: {e}")
+        return transcribe_audio(str(wav_path), filename)
 
 app.mount("/", StaticFiles(directory=BASE_DIR / "public"), name="public")
 
