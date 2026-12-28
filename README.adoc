@@ -1,0 +1,77 @@
+++++
+<div align="center">
+    <img src="src/melodius/public/logo2.png"><br>
+</div>
+++++
+
+'''
+
+* Focuses on transcribing accurate melodies from media into clean, accurate MIDI
+* Powered by SheetSage2
+* Runs on Linux and Windows, with automatic CUDA detection
+
+== Requirements
+
+* https://docs.astral.sh/uv/[uv] 0.9.20 or newer
+* `ffmpeg`
+* `git`
+
+.Linux (Debian / MX Linux)
+[source,bash]
+----
+sudo apt install ffmpeg git
+----
+
+.Windows
+[source,powershell]
+----
+winget install astral-sh.uv Gyan.FFmpeg Git.Git
+----
+
+== Run
+
+Run directly with `uvx`:
+
+[source,bash]
+----
+uvx --python 3.11 --torch-backend=auto --from git+https://github.com/mathakim29/melodius melodius
+----
+
+Then open http://127.0.0.1:8115 in your browser.
+
+=== Install permanently
+
+[source,bash]
+----
+uv tool install --python 3.11 --torch-backend=auto git+https://github.com/mathakim29/melodius
+melodius
+----
+
+=== Environment Variables
+
+* `HOST`: Bind address (default: `127.0.0.1`)
+* `PORT`: Server port (default: `8115`)
+
+.Linux
+[source,bash]
+----
+PORT=9000 melodius
+----
+
+.Windows (PowerShell)
+[source,powershell]
+----
+$env:PORT=9000; melodius
+----
+
+== Transcribe a URL
+
+Use `curl.exe` instead of `curl` in PowerShell, and put the command on one line.
+
+[source,bash]
+----
+curl -X POST http://127.0.0.1:8115/transcribe \
+  -F "url=https://example.com/audio-or-video"
+----
+
+The response includes a job identifier and a URL for the generated MIDI file.
