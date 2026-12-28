@@ -1,6 +1,5 @@
 <script>
   import { onMount } from 'svelte';
-  import Toastify from 'toastify-js';
   import PianoRollPlayer from './PianoRollPlayer.svelte';
 
   const API_BASE = '';
@@ -13,50 +12,38 @@
   let busy = $state(false);
   let apiOnline = $state(false);
   let checkingApi = $state(true);
+  let notice = $state('');
+  let noticeType = $state('info');
+  let checkInFlight = false;
+  let noticeTimer;
   const selectedFile = $derived(sourceFiles?.[0] ?? null);
 
   function toast(message, type = 'error') {
-    Toastify({
-      text: message,
-      duration: 4500,
-      gravity: 'bottom',
-      position: 'right',
-      close: true,
-      style: type === 'error'
-        ? {
-            background: '#232629',
-            color: '#eff0f1',
-            border: '1px solid #454b50',
-            borderLeft: '2px solid #e74c3c',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: '12px'
-          }
-        : {
-            background: '#232629',
-            color: '#eff0f1',
-            border: '1px solid #454b50',
-            borderLeft: '2px solid #3daee9',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: '12px'
-          }
-    }).showToast();
+    notice = message;
+    noticeType = type;
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(() => (notice = ''), 5000);
   }
 
   async function checkApi() {
+    if (checkInFlight) return;
+    checkInFlight = true;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2500);
+    const timeout = setTimeout(() => controller.abort(), 4000);
     try {
       const response = await fetch(`${API_BASE}/health`, { signal: controller.signal });
       const wasOffline = !apiOnline;
       apiOnline = response.ok;
       if (response.ok && wasOffline && !checkingApi) toast('API reconnected', 'success');
+      if (!response.ok && !wasOffline) toast(`API connection lost (${response.status}). Retrying automatically…`, 'error');
     } catch {
+      const wasOnline = apiOnline;
       apiOnline = false;
+      if (wasOnline) toast('API connection lost. Retrying automatically…', 'error');
     } finally {
       clearTimeout(timeout);
       checkingApi = false;
+      checkInFlight = false;
     }
   }
 
@@ -72,12 +59,18 @@
       if (sourceMode === 'file') body.append('file', selectedFile);
       else body.append('url', sourceUrl.trim());
       const response = await fetch(`${API_BASE}${endpoint}`, { method: 'POST', body });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.detail || 'Transcription failed');
+      let result;
+      try { result = await response.json(); }
+      catch { result = {}; }
+      if (!response.ok) {
+        const detail = typeof result.detail === 'string' ? result.detail : 'Transcription failed. Please try again.';
+        throw new Error(detail);
+      }
+      if (!result.file) throw new Error('The API response did not include a MIDI file.');
       midiUrl = result.file.startsWith('http') ? result.file : `${API_BASE}${result.file}`;
       toast('MIDI ready', 'success');
     } catch (error) {
-      toast(error.message || 'Could not reach the API.');
+      toast(error.message || 'Could not reach the API. Check that the server is running.', 'error');
     } finally {
       busy = false;
     }
@@ -106,28 +99,34 @@
 </svelte:head>
 
 <main class="min-h-screen px-4 py-12 text-[#eff0f1] mx-auto max-w-3xl font-mono">
-  <div class="flex items-center justify-center mb-8">
+  <div class="brand flex items-center justify-center mb-6 sm:mb-8">
     <img src="logo2.png" alt="Melodius" />
   </div>
 
   <section class="oxygen-panel p-6 sm:p-8">
-    <!-- <header class="mb-6">
-      <div class="flex items-center justify-between">
-        <p class="text-xs uppercase tracking-[0.3em] text-[#bdc3c7]">melodius</p>
-        <span class="flex items-center gap-2 text-[10px] uppercase tracking-widest text-[#7f8c8d]">
-          <span class:animate-pulse={!apiOnline} class={`h-2 w-2 rounded-full ${apiOnline ? 'bg-[#3daee9]' : 'bg-[#454b50]'}`}></span>
-          {checkingApi ? 'connecting' : apiOnline ? 'api online' : 'api offline'}
-        </span>
+    <header class="app-header">
+      <div>
+        <p class="intro">Turn an audio file or URL into a playable piano roll.</p>
       </div>
-      <h1 class="mt-3 text-2xl font-semibold tracking-tight text-[#eff0f1]">Hear the melody</h1>
-      <p class="mt-2 text-xs text-[#95a5a6]">Paste a song URL and turn its melody into a playable piano roll.</p>
-    </header> -->
+      <span class="api-badge" class:online={apiOnline} class:waiting={checkingApi && !apiOnline}>
+        <span class="api-dot"></span>
+        {checkingApi ? 'connecting' : apiOnline ? 'api online' : 'api offline'}
+      </span>
+    </header>
+
+    {#if notice}
+      <div class="terminal-notice" class:error={noticeType === 'error'} class:success={noticeType === 'success'} role="status" aria-live="polite">
+        <span class="notice-prompt" aria-hidden="true">›</span>
+        <span>{notice}</span>
+        <button type="button" class="notice-close" aria-label="Dismiss message" onclick={() => (notice = '')}>×</button>
+      </div>
+    {/if}
 
     <form onsubmit={(event) => { event.preventDefault(); transcribe(); }} class="space-y-4">
       <fieldset class="oxygen-fieldset space-y-3">
         <legend class="oxygen-legend">Transcription</legend>
 
-        <div class="flex gap-5 text-xs text-[#bdc3c7]" role="radiogroup" aria-label="Audio source">
+        <div class="source-options flex gap-5 text-xs text-[#bdc3c7]" role="radiogroup" aria-label="Audio source">
           <label class="flex cursor-pointer items-center gap-2">
             <input bind:group={sourceMode} type="radio" value="file" class="accent-[#3daee9]" />
             Upload file
@@ -146,7 +145,7 @@
   }}
   ondragleave={() => (isDragging = false)}
   ondrop={handleDrop}
-  class="oxygen-input flex w-full cursor-pointer flex-col items-center justify-center border border-dashed px-6 py-10 text-center text-sm transition-colors {isDragging
+  class="file-drop oxygen-input flex w-full cursor-pointer flex-col items-center justify-center border border-dashed px-6 py-10 text-center text-sm transition-colors {isDragging
     ? 'border-[#3daee9] bg-[#3daee9]/10 text-[#eff0f1]'
     : 'border-[#7f8c8d] text-[#eff0f1] hover:border-[#3daee9]'}"
 >
@@ -196,7 +195,7 @@
             <a
               href={midiUrl}
               download
-              class="oxygen-btn inline-flex items-center px-3 py-1 text-xs text-[#3daee9] hover:text-[#eff0f1]"
+              class="download-link oxygen-btn inline-flex items-center px-3 py-1 text-xs text-[#3daee9] hover:text-[#eff0f1]"
             >
               Download MIDI
             </a>
@@ -257,6 +256,101 @@
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   }
 
+  .brand img { display: block; width: min(100%, 280px); height: auto; }
+  .app-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+  .eyebrow { margin: 0 0 8px; color: #7f8c8d; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+  .app-header h1 { margin: 0; color: #eff0f1; font-size: clamp(1.25rem, 4vw, 1.65rem); font-weight: 600; letter-spacing: -.03em; }
+  .intro { margin: 7px 0 0; color: #95a5a6; font-size: 12px; line-height: 1.5; }
+
+  .api-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 9px;
+    border: 1px solid #434b56;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #2b3038 0%, #22262d 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 1px 2px rgba(0, 0, 0, 0.35);
+    color: #9aa3b0;
+    font-family: "Oxygen", "Noto Sans", "DejaVu Sans", ui-sans-serif, system-ui, sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    text-transform: lowercase;
+    white-space: nowrap;
+  }
+
+  .api-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f07d7d, #c93b3b 70%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.3),
+      0 0 5px rgba(201, 59, 59, 0.55);
+  }
+
+  /* ---- online ---- */
+  .api-badge.online {
+    border-color: #2f6b4f;
+    color: #b8e6cd;
+    background: linear-gradient(180deg, #24362e 0%, #1d2b24 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(120, 220, 170, 0.14),
+      0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .api-badge.online .api-dot {
+    background: radial-gradient(circle at 35% 35%, #8ef0b5, #2eb86d 70%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.4),
+      0 0 6px rgba(46, 184, 109, 0.65);
+  }
+
+  /* ---- waiting / connecting ---- */
+  .api-badge.waiting {
+    border-color: #3a648a;
+    color: #b7daf7;
+    background: linear-gradient(180deg, #23303d 0%, #1c2630 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(100, 181, 246, 0.15),
+      0 1px 2px rgba(0, 0, 0, 0.35);
+  }
+
+  .api-badge.waiting .api-dot {
+    background: radial-gradient(circle at 35% 35%, #82c8ff, #3daee9 70%);
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.4),
+      0 0 6px rgba(61, 174, 233, 0.65);
+    animation: oxygen-pulse 1.2s ease-in-out infinite;
+  }
+
+  @keyframes oxygen-pulse {
+    0%, 100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    50% {
+      opacity: 0.45;
+      transform: scale(0.85);
+    }
+  }
+
+
+
+  .terminal-notice { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 16px; padding: 10px 12px; border: 1px solid #454b50; border-left: 2px solid #3daee9; border-radius: 4px; background: #191c1e; color: #cbd1d5; box-shadow: inset 0 1px 0 rgba(255,255,255,.025); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+  .terminal-notice.error { border-left-color: #e57970; }
+  .terminal-notice.success { border-left-color: #3daee9; }
+  .notice-prompt { flex: none; color: #3daee9; font-weight: 700; }
+  .terminal-notice.error .notice-prompt { color: #e57970; }
+  .notice-close { margin: -4px -4px -4px auto; padding: 0 4px; border: 0; background: transparent; color: #7f8c8d; font-size: 18px; line-height: 1.2; cursor: pointer; }
+  .notice-close:hover { color: #eff0f1; }
+  @keyframes pulse { 50% { opacity: .35; } }
+
   .oxygen-fieldset {
     background: #232629;
     border: 1px solid #3a3f44;
@@ -304,5 +398,17 @@
   .oxygen-btn:active:not(:disabled) {
     background: linear-gradient(to bottom, #262a2e, #2e3338);
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (max-width: 540px) {
+    main { padding-top: max(20px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+    .oxygen-panel { padding: 16px; }
+    .app-header { flex-direction: column-reverse; gap: 12px; margin-bottom: 18px; }
+    .api-badge { margin-top: 0; }
+    .oxygen-fieldset { padding: 12px; }
+    .oxygen-legend { font-size: 11px; }
+    .source-options { gap: 16px; }
+    .file-drop { min-height: 130px; padding: 20px 12px; overflow-wrap: anywhere; }
+    .download-link { max-width: 130px; white-space: nowrap; }
   }
 </style>
