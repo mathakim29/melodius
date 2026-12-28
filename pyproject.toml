@@ -10,20 +10,30 @@ requires-python = "==3.11.*"
 dependencies = [
     "fastapi[standard]",
     "uvicorn",
-    "torch",
+    "torch>=2.5.0",
+    "torchaudio>=2.5.0",
     "yt-dlp",
     "transformers<=4.44.2",
     "accelerate",
-    "torchaudio",
     "mir_eval",
     "pretty_midi",
     "midi2audio",
     "python-multipart",
-    "uvloop>=0.23.0",
+    "uvloop>=0.23.0; sys_platform != 'win32'",
+    "imageio-ffmpeg"
 ]
 
 [project.scripts]
 melodius = "melodius:main"
+
+[tool.uv.sources]
+torch = { index = "pytorch-cuda" }
+torchaudio = { index = "pytorch-cuda" }
+
+[[tool.uv.index]]
+name = "pytorch-cuda"
+url = "https://download.pytorch.org/whl/cu124"
+explicit = true
 
 [build-system]
 requires = ["uv_build>=0.13.6,<0.14.0"]
