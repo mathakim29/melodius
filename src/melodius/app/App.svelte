@@ -190,29 +190,31 @@
     </form>
 
     {#if midiUrl}
-      <fieldset class="oxygen-fieldset mt-6 space-y-3">
-        <legend class="oxygen-legend">Piano roll</legend>
-        <div class="flex items-center justify-end">
-          <a
-            href={midiUrl}
-            download
-            class="oxygen-btn inline-flex items-center px-3 py-1 text-xs text-[#3daee9] hover:text-[#eff0f1]"
-          >
-            Download MIDI
-          </a>
-        </div>
-        <div class="overflow-hidden rounded border border-[#3a3f44] bg-[#16181a] shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
-          <PianoRollPlayer
-            bind:this={player}
-            midi={midiUrl}
-            soundfont={true}
-            sfPicker={false}
-            midiPicker={false}
-            height={320}
-            onerror={(event) => toast(event.message || 'Piano roll error')}
-          />
-        </div>
-      </fieldset>
+        <fieldset class="oxygen-fieldset mt-6 space-y-3">
+          <legend class="oxygen-legend flex items-center gap-3">
+            <span>Piano roll</span>
+            <a
+              href={midiUrl}
+              download
+              class="oxygen-btn inline-flex items-center px-3 py-1 text-xs text-[#3daee9] hover:text-[#eff0f1]"
+            >
+              Download MIDI
+            </a>
+          </legend>
+
+          <div class="overflow-hidden rounded border border-[#3a3f44] bg-[#16181a] shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
+            <PianoRollPlayer
+              bind:this={player}
+              midi={midiUrl}
+              soundfont={true}
+              sfPicker={false}
+              midiPicker={false}
+              height={320}
+              onerror={(event) => toast(event.message || 'Piano roll error')}
+            />
+          </div>
+        </fieldset>
+
     {/if}
   </section>
 </main>
